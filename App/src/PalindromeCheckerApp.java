@@ -1,77 +1,35 @@
-public class PalindroneCheckerApp {
+import java.util.Scanner;
+
+/**
+ * Entry point.
+ *   java -cp out PalindromeCheckerApp           interactive menu
+ *   java -cp out PalindromeCheckerApp --demo    sample words through every strategy
+ */
+public class PalindromeCheckerApp {
 
     public static void main(String[] args) {
-
-        String input = "level";
-
-        PalindromeStrategy twoPointer = new TwoPointerStrategy();
-        PalindromeStrategy stackStrategy = new StackStrategy();
-
-        // Measure Two Pointer Strategy
-        long start1 = System.nanoTime();
-        boolean result1 = twoPointer.check(input);
-        long end1 = System.nanoTime();
-        long duration1 = end1 - start1;
-
-        // Measure Stack Strategy
-        long start2 = System.nanoTime();
-        boolean result2 = stackStrategy.check(input);
-        long end2 = System.nanoTime();
-        long duration2 = end2 - start2;
-
-        System.out.println("Input : " + input);
-        System.out.println();
-
-        System.out.println("Two Pointer Result : " + result1);
-        System.out.println("Two Pointer Time   : " + duration1 + " ns");
-        System.out.println();
-
-        System.out.println("Stack Result       : " + result2);
-        System.out.println("Stack Time         : " + duration2 + " ns");
-    }
-}
-
-interface PalindromeStrategy {
-    boolean check(String input);
-}
-
-// Strategy 1: Two Pointer Approach
-class TwoPointerStrategy implements PalindromeStrategy {
-
-    public boolean check(String input) {
-
-        int start = 0;
-        int end = input.length() - 1;
-
-        while (start < end) {
-            if (input.charAt(start) != input.charAt(end)) {
-                return false;
-            }
-            start++;
-            end--;
+        if (args.length > 0 && args[0].equals("--demo")) {
+            runDemo();
+            return;
         }
-
-        return true;
+        new PalindromeMenu(new Scanner(System.in)).run();
     }
-}
 
-// Strategy 2: Stack Approach
-class StackStrategy implements PalindromeStrategy {
-
-    public boolean check(String input) {
-
-        java.util.Stack<Character> stack = new java.util.Stack<>();
-
-        for (char c : input.toCharArray()) {
-            stack.push(c);
-        }
-
-        for (char c : input.toCharArray()) {
-            if (c != stack.pop()) {
-                return false;
+    private static void runDemo() {
+        String[] samples = {
+                "madam", "level", "hello", "A man, a plan, a canal: Panama", "Was it a car or a cat I saw?", "12321"
+        };
+        for (String text : samples) {
+            System.out.println("\n\"" + text + "\"");
+            for (PalindromeStrategy s : PalindromeStrategies.all()) {
+                boolean ok = new PalindromeService(s).isPalindrome(text);
+                System.out.printf("  %-15s -> %s%n", s.name(), ok);
             }
         }
-
-        return true;
+        System.out.println("\nPerformance on a 2000-character palindrome:");
+        for (PerformanceBenchmark.Result r :
+                PerformanceBenchmark.run(PerformanceBenchmark.palindromeOfLength(2000), 300, 1000)) {
+            System.out.printf("  %-15s %8d ns%n", r.name(), r.averageNanos());
+        }
     }
 }
